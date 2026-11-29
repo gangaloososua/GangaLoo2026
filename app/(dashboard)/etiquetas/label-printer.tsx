@@ -143,7 +143,7 @@ export function LabelPrinter({
     const myId = ++reqId.current
     setSearching(true)
     const tmr = setTimeout(async () => {
-      const res = await loadRegisterProducts({ warehouseId: scopeWarehouseId, query: q })
+      const res = await loadRegisterProducts({ warehouseId: scopeWarehouseId, query: q, limit: 200 })
       if (myId !== reqId.current) return
       setSearching(false)
       setResults(res.ok ? res.products : [])
@@ -182,7 +182,7 @@ export function LabelPrinter({
           autoComplete="off"
         />
         {query.trim().length >= 2 && (results.length > 0 || searching) ? (
-          <div className="absolute left-0 right-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded-md border bg-popover shadow-lg">
+          <div className="absolute left-0 right-0 top-full z-10 mt-1 max-h-[65vh] overflow-y-auto rounded-md border bg-popover shadow-lg">
             {searching ? (
               <div className="px-3 py-2 text-sm text-muted-foreground">
                 {es ? 'Buscando…' : 'Searching…'}
@@ -197,14 +197,20 @@ export function LabelPrinter({
                 >
                   <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium">{r.name}</div>
-                    <div className="truncate text-xs text-muted-foreground">{r.sku}</div>
+                    {/* Full name, wrapped: similar products often differ only at the end */}
+                    <div className="break-words font-medium leading-snug">{r.name}</div>
+                    <div className="break-all text-xs text-muted-foreground">{r.sku}</div>
                   </div>
                 </button>
               ))
             )}
           </div>
         ) : null}
+        <p className="mt-1 text-xs text-muted-foreground">
+          {es
+            ? 'Escribe varias palabras para encontrarlo rápido, p. ej. «38 marron oscuro» o «13x4 negro».'
+            : 'Type several words to find it fast, e.g. "38 marron oscuro" or "13x4 negro".'}
+        </p>
       </div>
 
       {queue.length === 0 ? (
@@ -234,7 +240,7 @@ export function LabelPrinter({
           </CardHeader>
           <CardContent className="space-y-2">
             {queue.map((q) => (
-              <div key={q.sku} className="flex items-center gap-3 rounded-md border p-2">
+              <div key={q.sku} className="flex flex-wrap items-center gap-3 rounded-md border p-2 sm:flex-nowrap">
                 {/* Preview at the real 5:3 label shape */}
                 {q.url ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -246,14 +252,15 @@ export function LabelPrinter({
                 ) : (
                   <div className="h-[60px] w-[100px] shrink-0 rounded border bg-muted" />
                 )}
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium">{q.name}</div>
-                  <div className="truncate text-xs text-muted-foreground">{q.sku}</div>
+                <div className="min-w-0 flex-1 basis-[calc(100%-112px)] sm:basis-auto">
+                  <div className="break-words text-sm font-medium leading-snug">{q.name}</div>
+                  <div className="break-all text-xs text-muted-foreground">{q.sku}</div>
                 </div>
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
+                  className="ml-auto sm:ml-0"
                   onClick={() => triggerDownload(q.url, `${safeName(q.sku)}.png`)}
                 >
                   <Download className="mr-1 h-4 w-4" />

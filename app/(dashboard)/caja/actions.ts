@@ -16,6 +16,8 @@ export async function loadRegisterProducts(input: {
   warehouseId: string
   query?: string
   categoryId?: string | null
+  /** Max results (labels page asks for more). Default = the register's own. */
+  limit?: number
 }): Promise<LoadRegisterProductsResult> {
   await requireAdminCaller()
   try {
@@ -24,6 +26,7 @@ export async function loadRegisterProducts(input: {
       warehouseId: input.warehouseId,
       query: input.query ?? '',
       categoryId: input.categoryId ?? null,
+      limit: input.limit && input.limit > 0 ? Math.min(input.limit, 300) : undefined,
     })
     return { ok: true, products }
   } catch (err) {
