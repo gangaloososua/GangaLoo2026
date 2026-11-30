@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ChevronLeft, Pencil } from 'lucide-react'
+import { ChevronLeft, Pencil, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getProfile } from '../actions'
 import { fetchPersonFinancials } from '@/lib/person-financials'
@@ -52,12 +52,21 @@ export default async function PersonDetailPage({
             {profile.city ? ` · ${profile.city}` : ''}
           </p>
         </div>
-        <Button asChild variant="outline" size="sm">
-          <Link href={`/people/${id}/edit`}>
-            <Pencil className="mr-2 h-4 w-4" />
-            Edit details
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {/* Round 91: printable statement + WhatsApp summary */}
+          <Button asChild size="sm">
+            <Link href={`/estado-de-cuenta/${id}`}>
+              <FileText className="mr-2 h-4 w-4" />
+              Estado de cuenta
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/people/${id}/edit`}>
+              <Pencil className="mr-2 h-4 w-4" />
+              Edit details
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <PersonFinancialsView financials={financials} role={profile.role} />

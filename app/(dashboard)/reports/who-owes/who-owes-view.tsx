@@ -96,12 +96,21 @@ export function WhoOwesView({ data }: { data: WhoOwesMe }) {
                 >
                   <div className="min-w-0">
                     {r.profile_id ? (
-                      <Link
-                        href={`/people/${r.profile_id}`}
-                        className="truncate font-medium hover:underline"
-                      >
-                        {r.name}
-                      </Link>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <Link
+                          href={`/people/${r.profile_id}`}
+                          className="truncate font-medium hover:underline"
+                        >
+                          {r.name}
+                        </Link>
+                        {/* Round 91: straight to the printable statement */}
+                        <Link
+                          href={`/estado-de-cuenta/${r.profile_id}`}
+                          className="shrink-0 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                        >
+                          Estado de cuenta
+                        </Link>
+                      </span>
                     ) : (
                       <span className="truncate font-medium">{r.name}</span>
                     )}
