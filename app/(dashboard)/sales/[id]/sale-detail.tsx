@@ -160,7 +160,7 @@ function HeaderCard({ sale, role, locale }: { sale: SaleDetailType; role: Role; 
     outstandingForCash > 0 &&
     (sale.status === 'confirmed' || sale.status === 'partially_paid')
   const hasAnyAction = true // Print receipt is always available
-  const waHref = buildInvoiceWhatsAppLink({ phone: sale.customer_phone, customerName: sale.customer_name, invoiceNumber: sale.invoice_number, totalCents: sale.total_cents })
+  const waHref = buildInvoiceWhatsAppLink({ phone: sale.customer_phone, customerName: sale.customer_name, invoiceNumber: sale.invoice_number, totalCents: sale.total_cents, paidCents: sale.paid_cents, items: sale.items.map((it) => ({ name: it.product_name, qty: Number(it.qty), lineTotalCents: it.line_total_cents })) })
 
   function doCancel() {
     startTransition(async () => {
@@ -220,7 +220,7 @@ function HeaderCard({ sale, role, locale }: { sale: SaleDetailType; role: Role; 
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start">
                       <DropdownMenuItem asChild>
-                        <Link href={`/sales/${sale.id}/print`} target="_blank" rel="noopener noreferrer">
+                        <Link href={`/factura/${sale.id}`} target="_blank" rel="noopener noreferrer">
                           <Printer className="mr-2 h-4 w-4" />
                           {t(locale, 'sd.printReceipt')}
                         </Link>
