@@ -138,6 +138,14 @@ function sumCents<T>(rows: T[], pick: (row: T) => number): number {
   return rows.reduce((acc, r) => acc + (pick(r) || 0), 0)
 }
 
+// Only open invoices (confirmed / partially paid) can be owed. A cancelled,
+// refunded or draft invoice keeps total - paid in the data, but nobody owes it.
+const NOT_A_SALE = ['cancelled', 'draft']
+const OPEN_STATUSES = ['confirmed', 'partially_paid']
+function owedOn(sale: { status: string; outstanding_cents: number }): number {
+  return OPEN_STATUSES.includes(sale.status) ? sale.outstanding_cents : 0
+}
+
 type InvoiceStatusFilter = 'all' | 'paid' | 'open' | 'other'
 type PeriodFilter = 'all' | 'this_month' | 'last_90' | 'this_year'
 
@@ -208,7 +216,12 @@ function InvoicesPanel({
     })
   }, [sales, statusFilter, period])
 
-  const total = useMemo(() => sumCents(sales, (x) => x.total_cents), [sales])
+  // Cancelled / draft invoices never count: not in the header total (matches
+  // the "Sold (lifetime)" card) and never shown as outstanding.
+  const total = useMemo(
+    () => sumCents(sales.filter((x) => !NOT_A_SALE.includes(x.status)), (x) => x.total_cents),
+    [sales],
+  )
   const filterActive = statusFilter !== 'all' || period !== 'all'
 
   return (
@@ -290,9 +303,9 @@ function InvoicesPanel({
                       {formatDOP(sale.paid_cents)}
                     </TableCell>
                     <TableCell className="text-right font-medium tabular-nums">
-                      {sale.outstanding_cents > 0 ? (
+                      {owedOn(sale) > 0 ? (
                         <span className="text-rose-700">
-                          {formatDOP(sale.outstanding_cents)}
+                          {formatDOP(owedOn(sale))}
                         </span>
                       ) : (
                         DASH
