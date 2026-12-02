@@ -30,6 +30,7 @@ import {
   deleteProductImage,
 } from '../actions'
 import type { ProductImage } from '@/lib/products'
+import { shrinkImageFile } from '@/lib/shrink-image'
 
 const MAX_SIZE = 5 * 1024 * 1024
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
@@ -141,11 +142,13 @@ export function ImagesTab({
     if (list.length === 0) return
     setIsUploading(true)
     try {
-      for (const file of list) {
-        if (!ALLOWED.includes(file.type)) {
-          toast.error(`${file.name}: unsupported type`)
+      for (const original of list) {
+        if (!ALLOWED.includes(original.type)) {
+          toast.error(`${original.name}: unsupported type`)
           continue
         }
+        // Round 93: resize to max 1200 px (opaque PNG -> JPEG) before upload.
+        const file = await shrinkImageFile(original)
         if (file.size > MAX_SIZE) {
           toast.error(`${file.name}: exceeds 5 MB`)
           continue

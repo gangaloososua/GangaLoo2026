@@ -13,6 +13,7 @@ import { ImagePlus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { uploadBundleImage, removeBundleImage } from '../actions'
+import { shrinkImageFile } from '@/lib/shrink-image'
 
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 const MAX_SIZE = 4.5 * 1024 * 1024
@@ -38,13 +39,15 @@ export function BundleImageField({ ruleId, initialUrl, onPendingFile }: Props) {
   }, [previewUrl])
 
   async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0] ?? null
+    const picked = e.target.files?.[0] ?? null
     if (inputRef.current) inputRef.current.value = ''
-    if (!file) return
-    if (!ALLOWED.includes(file.type)) {
+    if (!picked) return
+    if (!ALLOWED.includes(picked.type)) {
       toast.error('Please pick a JPG, PNG, WEBP or GIF picture.')
       return
     }
+    // Round 93: resize to max 1200 px (opaque PNG -> JPEG) before upload.
+    const file = await shrinkImageFile(picked)
     if (file.size > MAX_SIZE) {
       toast.error('Picture must be smaller than 4.5 MB.')
       return
