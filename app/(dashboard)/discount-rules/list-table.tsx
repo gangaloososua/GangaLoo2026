@@ -5,6 +5,7 @@
 // Round 85  — bundle kind: label + item list summary
 // Edit      — promotion rows get an Edit (pencil) link to /[id]/edit
 // 2026-09-26 — grouped boxes (deal slot / kind / store) + closed 'Off / expired' box
+// Round 94  — checkboxes + 'Delete selected' (rules used in sales are switched off instead)
 
 import * as React from 'react'
 import { useTransition } from 'react'
@@ -21,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { setRuleActive, deleteRule } from './actions'
+import { setRuleActive, deleteRule, deleteRules } from './actions'
 import type { DiscountRuleRow } from '@/lib/discount-rules'
 
 type Props = {
@@ -142,6 +143,58 @@ function amountSummary(r: DiscountRuleRow): string {
 
 export function DiscountRulesListTable({ rules }: Props) {
   const [isPending, startTransition] = useTransition()
+  // Round 94: multi-select
+  const [selected, setSelected] = React.useState<Set<string>>(() => new Set())
+  // Forget selections for rules that no longer exist (after a delete).
+  const ruleIds = React.useMemo(() => new Set(rules.map((r) => r.id)), [rules])
+  const selectedIds = [...selected].filter((id) => ruleIds.has(id))
+
+  function toggleOne(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+  function setMany(ids: string[], on: boolean) {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      for (const id of ids) {
+        if (on) next.add(id)
+        else next.delete(id)
+      }
+      return next
+    })
+  }
+
+  function handleDeleteSelected() {
+    const n = selectedIds.length
+    if (n === 0) return
+    if (
+      !confirm(
+        `Delete ${n} selected rule${n === 1 ? '' : 's'}?\n\n` +
+          'This cannot be undone. Rules that were already used in a sale cannot be deleted ' +
+          '(they protect the sales history) — those will be switched OFF instead.',
+      )
+    ) {
+      return
+    }
+    startTransition(async () => {
+      const res = await deleteRules({ ruleIds: selectedIds })
+      if (!res.ok) {
+        toast.error(res.error)
+        return
+      }
+      const parts: string[] = []
+      if (res.deleted) parts.push(`${res.deleted} deleted`)
+      if (res.switchedOff) parts.push(`${res.switchedOff} used in sales → switched off`)
+      if (res.failed) parts.push(`${res.failed} failed`)
+      if (res.failed) toast.error(`${parts.join(' · ')}${res.firstError ? ` (${res.firstError})` : ''}`)
+      else toast.success(parts.join(' · ') || 'Done.')
+      setSelected(new Set())
+    })
+  }
 
   function handleToggleActive(rule: DiscountRuleRow) {
     startTransition(async () => {
@@ -190,6 +243,15 @@ export function DiscountRulesListTable({ rules }: Props) {
       <Table>
         <TableHeader>
           <TableRow>
+            <TableHead className="w-[36px]">
+              <input
+                type="checkbox"
+                aria-label="Select all in this box"
+                className="h-4 w-4 cursor-pointer accent-black"
+                checked={sorted.length > 0 && sorted.every((r) => selected.has(r.id))}
+                onChange={(e) => setMany(sorted.map((r) => r.id), e.target.checked)}
+              />
+            </TableHead>
             <TableHead className="w-[70px]">Active</TableHead>
             <TableHead>Name</TableHead>
             {showKind ? <TableHead>Kind</TableHead> : null}
@@ -202,7 +264,19 @@ export function DiscountRulesListTable({ rules }: Props) {
         </TableHeader>
         <TableBody>
           {sorted.map((r) => (
-            <TableRow key={r.id} className={r.isActive ? '' : 'opacity-60'}>
+            <TableRow
+              key={r.id}
+              className={(r.isActive ? '' : 'opacity-60 ') + (selected.has(r.id) ? 'bg-muted/60' : '')}
+            >
+              <TableCell>
+                <input
+                  type="checkbox"
+                  aria-label={`Select ${r.name}`}
+                  className="h-4 w-4 cursor-pointer accent-black"
+                  checked={selected.has(r.id)}
+                  onChange={() => toggleOne(r.id)}
+                />
+              </TableCell>
               <TableCell>
                 <Button
                   variant={r.isActive ? 'default' : 'outline'}
@@ -316,10 +390,42 @@ export function DiscountRulesListTable({ rules }: Props) {
                   {retired.length} {retired.length === 1 ? 'rule' : 'rules'} · click to show
                 </span>
               </summary>
+              <div className="flex flex-wrap items-center gap-2 border-t px-4 py-2 text-xs">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs"
+                  onClick={() => setMany(retired.map((r) => r.id), true)}
+                >
+                  Select all off / expired ({retired.length})
+                </Button>
+                <span className="text-muted-foreground">
+                  Rules used in sales can&apos;t be deleted; they just stay switched off.
+                </span>
+              </div>
               <div className="border-t">{renderTable(retired, true)}</div>
             </details>
           </CardContent>
         </Card>
+      ) : null}
+
+      {/* Round 94: action bar while something is selected */}
+      {selectedIds.length > 0 ? (
+        <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background px-4 py-3 shadow-lg">
+          <span className="text-sm font-medium">
+            {selectedIds.length} selected
+          </span>
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => setSelected(new Set())} disabled={isPending}>
+              Clear
+            </Button>
+            <Button type="button" variant="destructive" size="sm" onClick={handleDeleteSelected} disabled={isPending}>
+              <Trash2 className="mr-1 h-4 w-4" />
+              {isPending ? 'Deleting…' : `Delete selected (${selectedIds.length})`}
+            </Button>
+          </div>
+        </div>
       ) : null}
     </div>
   )

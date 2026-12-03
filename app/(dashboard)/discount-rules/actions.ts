@@ -340,6 +340,60 @@ export async function deleteRule(
 }
 
 // ----------------------------------------------------------------------
+// deleteRules  (Round 94: delete several at once)
+//
+// Same rule as deleteRule: a rule that was applied to a sale has audit rows
+// (sale_discount_applications) and cannot be hard-deleted — that protects
+// the sales' discount history. Those are SWITCHED OFF instead and reported
+// back, so after a bulk delete nothing selected stays running.
+// ----------------------------------------------------------------------
+
+export type DeleteRulesInput = { ruleIds: string[] }
+export type DeleteRulesResult =
+  | Ok<{ deleted: number; switchedOff: number; failed: number; firstError: string | null }>
+  | Err
+
+export async function deleteRules(input: DeleteRulesInput): Promise<DeleteRulesResult> {
+  await requireRole(['owner', 'admin'] as const)
+
+  const ids = Array.from(new Set((input.ruleIds ?? []).filter(Boolean)))
+  if (ids.length === 0) return { ok: false, error: 'No rules selected' }
+  if (ids.length > 500) return { ok: false, error: 'Select at most 500 rules at once' }
+
+  const supabase = await createClient()
+  let deleted = 0
+  let switchedOff = 0
+  let failed = 0
+  let firstError: string | null = null
+
+  for (const id of ids) {
+    const { error } = await supabase.from('discount_rules').delete().eq('id', id)
+    if (!error) {
+      deleted++
+      continue
+    }
+    const inUse = error.code === '23503' || error.message.toLowerCase().includes('foreign key')
+    if (inUse) {
+      const { error: offErr } = await supabase
+        .from('discount_rules')
+        .update({ is_active: false })
+        .eq('id', id)
+      if (!offErr) {
+        switchedOff++
+        continue
+      }
+      firstError ??= offErr.message
+    } else {
+      firstError ??= error.message
+    }
+    failed++
+  }
+
+  revalidatePath('/discount-rules')
+  return { ok: true, deleted, switchedOff, failed, firstError }
+}
+
+// ----------------------------------------------------------------------
 // createPromotionRule  (Round 20)
 //
 // A promotion is a time-bound % off a single product, for EVERYONE
