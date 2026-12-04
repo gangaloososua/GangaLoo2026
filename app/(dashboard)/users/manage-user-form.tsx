@@ -55,14 +55,21 @@ export function ManageUserForm({ user }: { user: UserRow }) {
   const roleLocked = isOwner || isAdmin
 
   // Role-change state
-  const [newRole, setNewRole] = useState<AssignableRole>(
-    user.role === 'distributor' ? 'distributor' : 'seller'
+  // The picker starts on the person's REAL role. A customer (or anyone not
+  // seller/distributor) starts empty, so nobody is turned into a seller by
+  // accident — you must pick a new role first.
+  const [newRole, setNewRole] = useState<AssignableRole | ''>(
+    user.role === 'distributor' || user.role === 'seller' ? user.role : ''
   )
 
   // Password-change state
   const [newPassword, setNewPassword] = useState('')
 
   function handleChangeRole() {
+    if (!newRole) {
+      toast.error('Choose the new role first')
+      return
+    }
     if (newRole === user.role) {
       toast.error('Role is already ' + user.role)
       return
@@ -174,16 +181,22 @@ export function ManageUserForm({ user }: { user: UserRow }) {
       {/* Role */}
       <section className="rounded-md border p-4 space-y-3">
         <h2 className="text-sm font-semibold">Role</h2>
+        <p className="text-sm">
+          Current role:{' '}
+          <Badge variant={user.role === 'customer' ? 'outline' : 'secondary'} className="ml-1 capitalize">
+            {user.role}
+          </Badge>
+        </p>
         <div className="flex items-end gap-3">
           <div className="space-y-1.5">
-            <Label htmlFor={`${idPrefix}-role`}>Current role</Label>
+            <Label htmlFor={`${idPrefix}-role`}>Change to</Label>
             <Select
               value={newRole}
               onValueChange={(v) => setNewRole(v as AssignableRole)}
               disabled={roleLocked || isPending}
             >
               <SelectTrigger id={`${idPrefix}-role`} className="w-56">
-                <SelectValue />
+                <SelectValue placeholder="Choose a role…" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="seller">Seller</SelectItem>
@@ -193,7 +206,7 @@ export function ManageUserForm({ user }: { user: UserRow }) {
           </div>
           <Button
             onClick={handleChangeRole}
-            disabled={roleLocked || isPending || newRole === user.role}
+            disabled={roleLocked || isPending || !newRole || newRole === user.role}
           >
             Change role
           </Button>
