@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { Fraunces, Plus_Jakarta_Sans } from 'next/font/google'
 import { InstallPrompt } from './install-prompt'
 import { CouponCapture } from './coupon-capture'
+import { SignupPopup } from './signup-popup'
 const display = Fraunces({
   subsets: ['latin'],
   style: ['normal', 'italic'],
@@ -23,6 +24,7 @@ export default function ShopLayout({ children }: { children: ReactNode }) {
     >
       {children}
       <CouponCapture />
+      <SignupPopup />
       <InstallPrompt />
     </div>
   )
