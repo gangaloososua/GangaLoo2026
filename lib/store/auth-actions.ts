@@ -7,7 +7,9 @@
 import { createClient } from '@/lib/supabase/server'
 import { notifyNewSignup } from '@/lib/notify'
 
-export type AuthResult = { ok: true; memberNo?: string } | { ok: false; error: string }
+export type AuthResult =
+  | { ok: true; memberNo?: string; welcomeCode?: string }
+  | { ok: false; error: string }
 
 export async function signUpCustomer(input: {
   name: string
@@ -74,6 +76,17 @@ export async function signUpCustomer(input: {
     }
   }
 
+  // Round 95: personal 10% welcome coupon (valid 3 months, 1 use, one per
+  // phone number — the database decides). Non-fatal: returns null when this
+  // phone already had one, and signup succeeds either way.
+  let welcomeCode: string | undefined
+  try {
+    const { data: wcData, error: wcErr } = await supabase.rpc('create_welcome_coupon')
+    if (!wcErr && typeof wcData === 'string' && wcData) welcomeCode = wcData
+  } catch {
+    welcomeCode = undefined
+  }
+
   // New-customer WhatsApp alert to the owner. Fires once, on full success.
   // notifyNewSignup never throws, so it cannot break signup. When `plan` is
   // present this reads as a Club membership request.
@@ -84,9 +97,10 @@ export async function signUpCustomer(input: {
     city: input.city?.trim() || undefined,
     plan: input.plan?.trim() || undefined,
     memberNo,
+    welcomeCode,
   })
 
-  return { ok: true, memberNo }
+  return { ok: true, memberNo, welcomeCode }
 }
 
 export async function signInCustomer(input: {

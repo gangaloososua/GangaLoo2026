@@ -361,7 +361,21 @@ export function DiscountRulesListTable({ rules }: Props) {
         </Card>
       ) : null}
 
-      {groups.map((g) => (
+      {groups.map((g) => g.key === 'welcome' ? (
+        <Card key={g.key}>
+          <CardContent className="p-0">
+            <details>
+              <summary className="cursor-pointer select-none px-4 py-3 text-base font-semibold">
+                {g.title}
+                <span className="ml-2 text-xs font-normal text-muted-foreground">
+                  {g.rules.length} {g.rules.length === 1 ? 'coupon' : 'coupons'} · click to show
+                </span>
+              </summary>
+              <div className="border-t">{renderTable(g.rules, false)}</div>
+            </details>
+          </CardContent>
+        </Card>
+      ) : (
         <Card key={g.key}>
           <CardContent className="p-0">
             <div className="flex items-baseline justify-between gap-2 border-b px-4 py-3">
@@ -449,6 +463,7 @@ const GROUP_ORDER: Array<{ id: string; title: string; byStore: boolean }> = [
   { id: 'promotion', title: 'Other promotions', byStore: true },
   { id: 'bundle', title: 'Combos (bundles)', byStore: false },
   { id: 'coupon', title: 'Coupons', byStore: false },
+  { id: 'welcome', title: 'Welcome coupons (1 per sign-up)', byStore: false },
   { id: 'club_tier', title: 'Club tiers', byStore: false },
   { id: 'customer_override', title: 'Customer overrides', byStore: false },
   { id: 'bulk', title: 'Bulk quantity', byStore: false },
@@ -457,6 +472,8 @@ const GROUP_ORDER: Array<{ id: string; title: string; byStore: boolean }> = [
 
 function groupId(r: DiscountRuleRow): string {
   if (r.kind === 'promotion') return r.dealSlot ?? 'promotion'
+  // Round 95: automatic personal welcome coupons get their own closed box.
+  if (r.kind === 'coupon' && r.code?.toUpperCase().startsWith('BIENVENIDA-')) return 'welcome'
   return r.kind
 }
 

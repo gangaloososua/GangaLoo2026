@@ -8,6 +8,7 @@ import {
   signInCustomer,
   signOutCustomer,
 } from '@/lib/store/auth-actions'
+import { saveFlyerCoupon } from '@/lib/store/flyer-coupon'
 
 const NAVY = '#0A2A66'
 const RED = '#CE1126'
@@ -50,6 +51,14 @@ const T = {
     toNext: 'para',
     topTier: '¡Nivel máximo alcanzado!',
     tierBenefit: 'de descuento en cada compra',
+    wcTitle: '🎁 Tu cupón de bienvenida',
+    wcBody: '10% de descuento en tu compra, en línea o en tienda.',
+    wcUntil: 'Válido hasta',
+    wcUse: 'Usar ahora',
+    wcCopy: 'Copiar',
+    wcCopied: '¡Copiado!',
+    wcStore: 'En tienda, muestra este código en caja.',
+    wcUsed: 'Ya usaste tu cupón de bienvenida. ¡Gracias!',
   },
   en: {
     back: 'Back',
@@ -84,6 +93,14 @@ const T = {
     toNext: 'to',
     topTier: 'Top tier reached!',
     tierBenefit: 'off every purchase',
+    wcTitle: '🎁 Your welcome coupon',
+    wcBody: '10% off your purchase, online or in store.',
+    wcUntil: 'Valid until',
+    wcUse: 'Use it now',
+    wcCopy: 'Copy',
+    wcCopied: 'Copied!',
+    wcStore: 'In store, show this code at the register.',
+    wcUsed: 'You already used your welcome coupon. Thank you!',
   },
 } as const
 
@@ -101,6 +118,13 @@ export type CustomerTier = {
   points: number
   next_points: number | null
   points_to_next: number | null
+} | null
+
+export type WelcomeCoupon = {
+  code: string
+  ends_at: string | null
+  used: boolean
+  expired: boolean
 } | null
 
 const TIER_NAMES = ['Bronze', 'Silver', 'Gold', 'Platinum'] as const
@@ -237,6 +261,64 @@ function TierCard({
   )
 }
 
+function WelcomeCouponCard({
+  wc,
+  t,
+  locale,
+  storeHref,
+}: {
+  wc: NonNullable<WelcomeCoupon>
+  t: (typeof T)[Locale]
+  locale: Locale
+  storeHref: string
+}) {
+  const [copied, setCopied] = useState(false)
+  if (wc.expired) return null
+  if (wc.used) {
+    return (
+      <div className="mt-6 rounded-2xl bg-white p-4 text-[13px]" style={{ border: '1px solid #eceef2', color: MUTED }}>
+        {t.wcUsed}
+      </div>
+    )
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(wc.code)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      /* clipboard blocked — the code is visible anyway */
+    }
+  }
+  return (
+    <div className="mt-6 rounded-2xl p-5" style={{ background: '#fff8e6', border: '2px dashed #e0a800' }}>
+      <h2 className="text-[16px] font-semibold" style={{ color: NAVY }}>{t.wcTitle}</h2>
+      <p className="mt-1 text-[13px]" style={{ color: INK }}>{t.wcBody}</p>
+      <div className="mt-3 flex items-center gap-2">
+        <span className="rounded-xl bg-white px-4 py-2 font-mono text-[18px] font-bold tracking-wider" style={{ color: RED, border: '1px solid #f0d58a' }}>
+          {wc.code}
+        </span>
+        <button onClick={copy} className="rounded-full px-3 py-1.5 text-[12px] font-semibold" style={{ border: `1px solid ${NAVY}`, color: NAVY, background: '#fff' }}>
+          {copied ? t.wcCopied : t.wcCopy}
+        </button>
+      </div>
+      {wc.ends_at ? (
+        <p className="mt-2 text-[12px]" style={{ color: MUTED }}>
+          {t.wcUntil} {formatDate(wc.ends_at, locale)} · {t.wcStore}
+        </p>
+      ) : null}
+      <Link
+        href={storeHref}
+        onClick={() => saveFlyerCoupon(wc.code)}
+        className="mt-3 inline-block rounded-full px-5 py-2.5 text-[13px] font-semibold text-white"
+        style={{ background: RED }}
+      >
+        {t.wcUse}
+      </Link>
+    </div>
+  )
+}
+
 export function AccountView({
   warehouseSlug,
   warehouseName,
@@ -244,6 +326,7 @@ export function AccountView({
   profile,
   orders = [],
   tier = null,
+  welcome = null,
 }: {
   warehouseSlug: string
   warehouseName: string
@@ -256,6 +339,7 @@ export function AccountView({
   } | null
   orders?: AccountOrder[]
   tier?: CustomerTier
+  welcome?: WelcomeCoupon
 }) {
   const router = useRouter()
   const [locale, setLocale] = useState<Locale>('es')
@@ -284,6 +368,8 @@ export function AccountView({
         : await signInCustomer({ email, password })
     setBusy(false)
     if (res.ok) {
+      // Round 95: stash the new welcome code so checkout fills it in.
+      if ('welcomeCode' in res && res.welcomeCode) saveFlyerCoupon(res.welcomeCode)
       router.refresh()
     } else {
       setError(msg(res.error))
@@ -338,6 +424,8 @@ export function AccountView({
               </button>
             </div>
           </div>
+
+          {welcome ? <WelcomeCouponCard wc={welcome} t={t} locale={locale} storeHref={storeHref} /> : null}
 
           {tier ? <TierCard tier={tier} t={t} /> : null}
 

@@ -14,7 +14,7 @@ import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
-const WELCOME_COUPON_LINE = false
+const WELCOME_COUPON_LINE = true
 
 const NAVY = '#0A2A66'
 const GOLD = '#c9a227'

@@ -17,6 +17,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
 import Link from 'next/link'
 import { signUpCustomer } from '@/lib/store/auth-actions'
+import { saveFlyerCoupon } from '@/lib/store/flyer-coupon'
 
 const WA_BUSINESS = '18292867868'
 
@@ -107,6 +108,7 @@ export default function ClubPage() {
   // Real, sequential member number — assigned by the server at signup and shown
   // on the success card. Null (placeholder) until the form is submitted.
   const [assignedNo, setAssignedNo] = useState<string | null>(null)
+  const [welcomeCode, setWelcomeCode] = useState<string | null>(null)
   const cardNo = assignedNo ?? 'GL-——————'
   // "Vence" (expires) date for the card — changes with the chosen plan:
   // monthly +1 month, quarterly +3, semi-annual +6. Recomputed when the plan
@@ -160,6 +162,10 @@ export default function ClubPage() {
         return
       }
       if (res.memberNo) setAssignedNo(res.memberNo)
+      if (res.welcomeCode) {
+        setWelcomeCode(res.welcomeCode)
+        saveFlyerCoupon(res.welcomeCode)
+      }
       setDone(true)
       setSubmitting(false)
       if (typeof window !== 'undefined') {
@@ -216,6 +222,12 @@ export default function ClubPage() {
               {assignedNo ? ` es ${assignedNo}` : ''} ya está reservado; tus
               beneficios se activan al confirmar el pago.
             </p>
+            {welcomeCode ? (
+              <p className="gl-fine" style={{ fontWeight: 600 }}>
+                🎁 Tu cupón de bienvenida: <strong>{welcomeCode}</strong> — 10% de
+                descuento en una compra, en línea o en tienda (válido 3 meses).
+              </p>
+            ) : null}
           </div>
 
           {/* PAYMENT INSTRUCTIONS */}

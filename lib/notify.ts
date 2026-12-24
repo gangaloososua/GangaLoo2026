@@ -91,6 +91,7 @@ export async function notifyNewSignup(a: {
   city?: string;
   plan?: string;
   memberNo?: string;
+  welcomeCode?: string;
 }): Promise<void> {
   const isClub = !!a.plan;
   const text = [
@@ -101,6 +102,7 @@ export async function notifyNewSignup(a: {
     a.email ? `Email: ${a.email}` : null,
     a.city ? `Ciudad: ${a.city}` : null,
     a.plan ? `Plan: ${a.plan}` : null,
+    a.welcomeCode ? `🎁 Cupón bienvenida: ${a.welcomeCode}` : null,
     isClub ? "👉 Activa el Club (toggle en People) tras confirmar el pago." : null,
   ]
     .filter(Boolean)
