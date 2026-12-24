@@ -15,6 +15,7 @@
 //      Without a look it still shows on the storefront, in a plain box.
 
 export const CAMPAIGNS = [
+  { id: 'liquidacion', label: 'Liquidación (productos abiertos)', emoji: '🏷️' },
   { id: 'blackfriday', label: 'Black Friday', emoji: '🛍️' },
   { id: 'christmas', label: 'Christmas / Navidad', emoji: '🎄' },
   { id: 'halloween', label: 'Halloween', emoji: '🎃' },

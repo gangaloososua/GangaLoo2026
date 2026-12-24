@@ -299,8 +299,106 @@ const christmas: CampaignTheme = {
 }
 
 /* ------------------------------------------------------------------ */
+/* LIQUIDACIÓN (open-box / display items): red + yellow, clearance tags */
+/* ------------------------------------------------------------------ */
+
+function OpenBox({ size = 46 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
+      {/* opened box */}
+      <path d="M6 20l18 7 18-7v18l-18 7-18-7z" fill="#facc15" stroke="#7f1d1d" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M24 27v18" stroke="#7f1d1d" strokeWidth="2" />
+      <path d="M6 20l-4-8 18-6 4 8z" fill="#fde047" stroke="#7f1d1d" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M42 20l4-8-18-6-4 8z" fill="#fde047" stroke="#7f1d1d" strokeWidth="2" strokeLinejoin="round" />
+      <text x="24" y="40" textAnchor="middle" fontSize="11" fontWeight="900" fill="#b91c1c" fontFamily="Arial, sans-serif">%</text>
+    </svg>
+  )
+}
+
+function ClearanceTag({ style, className, text = '%' }: { style?: CSSProperties; className?: string; text?: string }) {
+  return (
+    <svg viewBox="0 0 70 40" className={className} style={style} aria-hidden="true">
+      <path d="M2 4h50l16 16-16 16H2z" fill="#facc15" stroke="#7f1d1d" strokeWidth="2" />
+      <circle cx="53" cy="20" r="3.5" fill="#7f1d1d" />
+      <text x="26" y="26" textAnchor="middle" fontSize="15" fontWeight="900" fill="#b91c1c" fontFamily="Arial, sans-serif">{text}</text>
+    </svg>
+  )
+}
+
+const liquidacion: CampaignTheme = {
+  text: {
+    es: {
+      title: 'LIQUIDACIÓN',
+      sub: 'Productos abiertos y de exhibición, en perfecto estado, a precio de liquidación. ¡Últimas unidades!',
+      upTo: 'Hasta',
+      more: 'Ver más productos',
+      less: 'Ver menos',
+    },
+    en: {
+      title: 'CLEARANCE',
+      sub: 'Open-box and display items in perfect condition at clearance prices. Last units!',
+      upTo: 'Up to',
+      more: 'See more items',
+      less: 'See less',
+    },
+  },
+  fontUrl: 'https://fonts.googleapis.com/css2?family=Anton&display=swap',
+  titleStyle: {
+    fontFamily: "'Anton', var(--font-display), Impact, sans-serif",
+    letterSpacing: '0.05em',
+    color: '#fde047',
+    textShadow: '0 3px 0 #7f1d1d, 0 0 16px rgba(250,204,21,.35)',
+  },
+  css: `
+    @keyframes lqswing { 0%,100% { transform: rotate(-8deg) } 50% { transform: rotate(6deg) } }
+    @keyframes lqpulse { 0%,100% { transform: scale(1) } 50% { transform: scale(1.06) } }
+    @keyframes lqbob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
+    .lq-swing { transform-origin: 92% 50%; animation: lqswing 3.6s ease-in-out infinite }
+    .lq-pulse { animation: lqpulse 1.8s ease-in-out infinite }
+    .cmp-icon { animation: lqbob 3s ease-in-out infinite }
+    ${REDUCED('.lq-swing, .lq-pulse, .cmp-icon')}
+  `,
+  background: 'linear-gradient(160deg, #991b1b 0%, #dc2626 55%, #b91c1c 100%)',
+  subColor: '#fef9c3',
+  badge: { bg: '#facc15', color: '#7f1d1d' },
+  accent: '#facc15',
+  accentText: '#7f1d1d',
+  glow: 'rgba(250,204,21,.55)',
+  cardShadow: '0 0 0 2px rgba(250,204,21,.85), 0 8px 24px -10px rgba(0,0,0,.45)',
+  stripe: 'repeating-linear-gradient(45deg, #111827 0 10px, #facc15 10px 20px)',
+  icon: () => <OpenBox size={48} />,
+  decorations: () => (
+    <>
+      {/* soft light circles */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute rounded-full"
+        style={{ right: -50, top: -60, width: 220, height: 220, background: 'radial-gradient(circle, rgba(250,204,21,.25), rgba(250,204,21,0) 70%)' }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute rounded-full"
+        style={{ left: -40, bottom: -70, width: 200, height: 200, background: 'radial-gradient(circle, rgba(255,255,255,.12), rgba(255,255,255,0) 70%)' }}
+      />
+      {/* swinging tags: wider screens only, so they never cover the title on phones */}
+      <ClearanceTag className="lq-swing hidden sm:block" text="-%" style={{ position: 'absolute', right: 20, top: 12, width: 62, pointerEvents: 'none' }} />
+      <ClearanceTag className="lq-swing hidden sm:block" text="SALE" style={{ position: 'absolute', right: 130, top: 16, width: 46, opacity: 0.85, pointerEvents: 'none' }} />
+    </>
+  ),
+  footer: () => (
+    <span
+      className="lq-pulse rounded-full px-4 py-1 text-[12px] font-extrabold uppercase tracking-widest"
+      style={{ background: '#111827', color: '#facc15', boxShadow: '0 0 0 2px #facc15' }}
+    >
+      ¡Últimas unidades!
+    </span>
+  ),
+}
+
+/* ------------------------------------------------------------------ */
 
 export const CAMPAIGN_THEMES: Record<string, CampaignTheme> = {
+  liquidacion,
   blackfriday,
   christmas,
 }
